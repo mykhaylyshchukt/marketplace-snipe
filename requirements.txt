@@ -1,0 +1,4 @@
+# filepath: c:\Users\SN1P3\Desktop\parser\requirements.txt
+requests
+py-telegram-bot-api
+python-dotenv
