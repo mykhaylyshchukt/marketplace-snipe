@@ -56,6 +56,49 @@ parser/
 5.  **Define search criteria:**
     - Edit the `base.json` file to specify the items you want to search for.
 
+## System Architecture
+
+The application is composed of two main scripts working together: a `monitor` and the core `parser`. This design ensures the application is resilient and automatically recovers from crashes.
+
+```mermaid
+graph TD
+    subgraph "User's Local Machine"
+        direction LR
+        
+        subgraph "Process Management"
+            User -- "runs" --> Monitor[monitor.py<br>(ScriptMonitor)]
+            Monitor -- "Launches & Restarts" --> MainApp[main.py<br>(ParserApp)]
+        end
+
+        subgraph "Core Parser Logic (main.py)"
+            MainApp -- "uses" --> API[SkinBaronAPI]
+            MainApp -- "uses" --> Processor[ItemProcessor]
+            MainApp -- "uses" --> Notifier[TelegramNotifier]
+            MainApp -- "uses" --> Persistence[PersistenceManager]
+        end
+
+        subgraph "Configuration & Data Files"
+            direction TB
+            MainApp -- "reads" --> Config[config.py]
+            Config -- "loads secrets from" --> EnvFile[.env]
+            Processor -- "reads criteria from" --> BaseJSON[base.json]
+            Persistence -- "reads/writes state to" --> PostedJSON[posted_items.json]
+            MainApp & Monitor -- "write logs to" --> LogFiles[*.log]
+        end
+    end
+
+    subgraph "External Services"
+        direction TB
+        SkinBaron[SkinBaron API]
+        Telegram[Telegram Bot API]
+    end
+
+    %% Connections
+    API -- "GET /FilterOffers<br>POST /ShoppingCart/Add" --> SkinBaron
+    Notifier -- "POST /sendPhoto" --> Telegram
+```
+
+
 ## Usage
 
 To run the parser with automatic restarting, use the monitor script:
@@ -68,4 +111,5 @@ To run the parser for a single session (e.g., for debugging):
 
 ```bash
 python main.py
+
 ```
